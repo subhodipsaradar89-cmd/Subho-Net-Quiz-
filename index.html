@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SUBHO•NΞT | Ultimate Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- html2canvas লাইব্রেরি (ডাউনলোডের জন্য) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* ===== আপনার আগের সমস্ত CSS ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #050608;
+            --bg-card: rgba(12, 14, 20, 0.78);
+            --text-primary: #f0f0f5;
+            --text-secondary: #b0b0c8;
+            --text-muted: #6a6a8a;
+            --border-color: rgba(255, 215, 100, 0.05);
+            --gold-color: #f5c842;
+            --correct-color: #00ff64;
+            --wrong-color: #ff3232;
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            --option-bg: rgba(255, 255, 255, 0.02);
+            --option-border: rgba(255, 255, 255, 0.04);
+        }
+        [data-theme="light"] {
+            --bg-primary: #f0f0f5;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a4a6a;
+            --text-muted: #8a8aaa;
+            --border-color: rgba(0, 0, 0, 0.05);
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            --option-bg: rgba(0, 0, 0, 0.02);
+            --option-border: rgba(0, 0, 0, 0.04);
+        }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+        .ambient-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 20% 30%, rgba(255, 215, 100, 0.04), transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255, 215, 100, 0.03), transparent 40%);
+            animation: glowPulse 6s ease-in-out infinite alternate;
+        }
+        @keyframes glowPulse { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .quiz-container {
+            position: relative;
+            z-index: 10;
+            background: var(--bg-card);
+            backdrop-filter: blur(32px) saturate(1.4);
+            -webkit-backdrop-filter: blur(32px) saturate(1.4);
+            border-radius: 32px;
+            padding: 28px 28px;
+            max-width: 540px;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow), 0 0 0 1px rgba(255, 215, 100, 0.02) inset;
+            animation: floatIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        @keyframes floatIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .brand { display: flex; align-items: center; gap: 8px; }
+        .brand .logo-icon { font-size: 1.6rem; color: var(--gold-color); }
+        .brand .logo-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #f5e7b0, #f5c842);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .brand .logo-text .dot { -webkit-text-fill-color: #f5c842; }
+        .header-controls { display: flex; align-items: center; gap: 10px; }
+        .score-box {
+            background: rgba(255, 215, 100, 0.04);
+            border: 1px solid rgba(255, 215, 100, 0.06);
+            border-radius: 16px;
+            padding: 4px 14px;
+            text-align: center;
+        }
+        .score-box .label { font-size: 0.45rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); }
+        .score-box .value { font-size: 1.3rem; font-weight: 700; color: var(--gold-color); }
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+        .theme-toggle:hover {
+            background: rgba(255, 215, 100, 0.04);
+            border-color: rgba(255, 215, 100, 0.08);
+            transform: rotate(20deg);
+        }
+        .category-selector {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            justify-content: center;
+        }
+        .cat-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .cat-btn:hover {
+            background: rgba(255, 215, 100, 0.04);
+            border-color: rgba(255, 215, 100, 0.06);
+        }
+        .cat-btn.active {
+            background: rgba(255, 215, 100, 0.06);
+            border-color: rgba(255, 215, 100, 0.1);
+            color: var(--gold-color);
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f5c842, #ffd966);
+            border-radius: 10px;
+            transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 0%;
+        }
+        .progress-bar .timer-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: rgba(255, 215, 100, 0.15);
+            border-radius: 10px;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+        .question-number {
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .streak-display {
+            font-size: 0.65rem;
+            color: #f5c842;
+            font-weight: 600;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+        }
+        .streak-display.active {
+            animation: streakPulse 0.5s ease-in-out 2;
+        }
+        @keyframes streakPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); color: #ff6b6b; }
+        }
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            min-height: 2.8rem;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .option {
+            background: var(--option-bg);
+            border: 1px solid var(--option-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .option .opt-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--option-border);
+            font-size: 0.6rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .option:hover {
+            background: rgba(255, 215, 100, 0.03);
+            border-color: rgba(255, 215, 100, 0.06);
+            transform: translateX(4px);
+        }
+        .option.correct {
+            background: rgba(0, 255, 100, 0.06);
+            border-color: var(--correct-color);
+            color: var(--correct-color);
+        }
+        .option.correct .opt-label {
+            background: rgba(0, 255, 100, 0.08);
+            border-color: var(--correct-color);
+            color: var(--correct-color);
+        }
+        .option.wrong {
+            background: rgba(255, 50, 50, 0.06);
+            border-color: var(--wrong-color);
+            color: var(--wrong-color);
+        }
+        .option.wrong .opt-label {
+            background: rgba(255, 50, 50, 0.08);
+            border-color: var(--wrong-color);
+            color: var(--wrong-color);
+        }
+        .option.disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+        .option.disabled:hover {
+            transform: none;
+            background: var(--option-bg);
+            border-color: var(--option-border);
+        }
+        .option.hidden-option { display: none; }
+        .funny-feedback {
+            margin: 8px 0 12px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-align: center;
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .funny-feedback.wrong-feedback {
+            background: rgba(255, 50, 50, 0.06);
+            border: 1px solid rgba(255, 50, 50, 0.08);
+            color: var(--wrong-color);
+        }
+        .funny-feedback.correct-feedback {
+            background: rgba(0, 255, 100, 0.04);
+            border: 1px solid rgba(0, 255, 100, 0.06);
+            color: var(--correct-color);
+        }
+        .funny-feedback .emoji-big { font-size: 1.6rem; }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(-10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .action-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .action-row .btn {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 30px;
+            padding: 8px 16px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+            flex: 1;
+            text-align: center;
+            min-width: 60px;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+        }
+        .action-row .btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at center, rgba(255, 215, 100, 0.02), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            transform: scale(0.5);
+        }
+        .action-row .btn:hover:not(:disabled)::before {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .action-row .btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+        .action-row .btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        .action-row .btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .action-row .btn-primary {
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.04), rgba(245, 200, 66, 0.02));
+            border: 1px solid rgba(245, 200, 66, 0.06);
+            color: var(--gold-color);
+            flex: 2;
+        }
+        .action-row .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.08), rgba(245, 200, 66, 0.04));
+            border-color: rgba(245, 200, 66, 0.12);
+            box-shadow: 0 8px 30px rgba(245, 200, 66, 0.06);
+        }
+        .action-row .btn-primary::after {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 31px;
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.08), transparent, rgba(245, 200, 66, 0.08));
+            z-index: -1;
+            filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .action-row .btn-primary:hover:not(:disabled)::after {
+            opacity: 0.6;
+        }
+        .action-row .btn-danger {
+            background: linear-gradient(135deg, rgba(255, 50, 50, 0.03), rgba(255, 50, 50, 0.01));
+            border: 1px solid rgba(255, 50, 50, 0.06);
+            color: var(--wrong-color);
+        }
+        .action-row .btn-danger:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(255, 50, 50, 0.08), rgba(255, 50, 50, 0.04));
+            border-color: rgba(255, 50, 50, 0.12);
+            box-shadow: 0 8px 30px rgba(255, 50, 50, 0.06);
+        }
+        .action-row .btn-success {
+            background: linear-gradient(135deg, rgba(0, 255, 100, 0.03), rgba(0, 255, 100, 0.01));
+            border: 1px solid rgba(0, 255, 100, 0.06);
+            color: var(--correct-color);
+        }
+        .action-row .btn-success:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(0, 255, 100, 0.08), rgba(0, 255, 100, 0.04));
+            border-color: rgba(0, 255, 100, 0.12);
+            box-shadow: 0 8px 30px rgba(0, 255, 100, 0.06);
+        }
+        .action-row .btn.skip-btn {
+            background: linear-gradient(135deg, rgba(100, 200, 255, 0.03), rgba(100, 200, 255, 0.01));
+            border: 1px solid rgba(100, 200, 255, 0.06);
+            color: #64c8ff;
+        }
+        .action-row .btn.skip-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(100, 200, 255, 0.08), rgba(100, 200, 255, 0.04));
+            border-color: rgba(100, 200, 255, 0.12);
+            box-shadow: 0 8px 30px rgba(100, 200, 255, 0.06);
+        }
+        /* ============================================================
+           প্রিমিয়াম রেজাল্ট কার্ড
+           ============================================================ */
+        .result {
+            text-align: center;
+            padding: 12px 0 4px;
+        }
+        .result .emoji { font-size: 3.6rem; display: block; margin-bottom: 6px; animation: bounce 1s ease-in-out infinite alternate; }
+        @keyframes bounce { 0% { transform: scale(1) rotate(-3deg); } 100% { transform: scale(1.1) rotate(3deg); } }
+        .result .title { font-size: 1.6rem; font-weight: 700; color: var(--gold-color); margin-bottom: 2px; }
+        .result .desc { color: var(--text-secondary); font-size: 0.9rem; font-weight: 300; }
+        .result .stats {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin: 12px 0 16px;
+            flex-wrap: wrap;
+        }
+        .result .stats .stat { text-align: center; }
+        .result .stats .stat .num { font-size: 1.4rem; font-weight: 700; color: var(--gold-color); display: block; }
+        .result .stats .stat .lbl { font-size: 0.5rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+
+        .category-result {
+            margin: 12px 0 16px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+        .category-result .cat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+        .category-result .cat-row:last-child { border-bottom: none; }
+        .category-result .cat-row .cat-name { font-weight: 500; color: var(--text-primary); }
+        .category-result .cat-row .cat-score { font-weight: 600; color: var(--gold-color); }
+        .category-result .cat-row .cat-score .green { color: var(--correct-color); }
+        .category-result .cat-row .cat-score .red { color: var(--wrong-color); }
+
+        /* ===== ডাউনলোড বাটন ===== */
+        .download-btn {
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.04), rgba(245, 200, 66, 0.02));
+            border: 1px solid rgba(245, 200, 66, 0.06);
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: var(--gold-color);
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: 0.3px;
+            margin-top: 6px;
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .download-btn::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 31px;
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.08), transparent, rgba(245, 200, 66, 0.08));
+            z-index: -1;
+            filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .download-btn:hover {
+            background: rgba(255, 215, 100, 0.06);
+            border-color: rgba(255, 215, 100, 0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(245, 200, 66, 0.06);
+        }
+        .download-btn:hover::before { opacity: 0.6; }
+        .download-btn:active { transform: scale(0.95); }
+
+        .result .share-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .result .share-row .share-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            padding: 6px 16px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .result .share-row .share-btn:hover {
+            background: rgba(255, 215, 100, 0.04);
+            border-color: rgba(255, 215, 100, 0.06);
+            transform: translateY(-2px);
+        }
+        .result .share-row .share-btn.whatsapp { color: #25D366; border-color: rgba(37, 211, 102, 0.2); }
+        .result .share-row .share-btn.whatsapp:hover { background: rgba(37, 211, 102, 0.04); border-color: rgba(37, 211, 102, 0.3); }
+
+        .restart-btn {
+            background: rgba(255, 215, 100, 0.04);
+            border: 1px solid rgba(255, 215, 100, 0.06);
+            padding: 8px 24px;
+            border-radius: 30px;
+            color: var(--gold-color);
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: 0.3px;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .restart-btn::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 31px;
+            background: linear-gradient(135deg, rgba(245, 200, 66, 0.08), transparent, rgba(245, 200, 66, 0.08));
+            z-index: -1;
+            filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .restart-btn:hover {
+            background: rgba(255, 215, 100, 0.06);
+            border-color: rgba(255, 215, 100, 0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(245, 200, 66, 0.06);
+        }
+        .restart-btn:hover::before { opacity: 0.6; }
+
+        .footer {
+            text-align: center;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 0.5rem;
+            color: var(--text-muted);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+        .footer:hover { opacity: 1; }
+        .footer .highlight {
+            color: var(--gold-color);
+            font-weight: 600;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #f5e7b0, #f5c842);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .footer .gold-dot { color: var(--gold-color); font-size: 0.3rem; margin: 0 4px; }
+        .hidden { display: none !important; }
+
+        /* ===== কনফেটি ===== */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        @media (max-width: 500px) {
+            .quiz-container { padding: 18px 14px; border-radius: 24px; }
+            .question-text { font-size: 0.95rem; min-height: 2.4rem; }
+            .option { padding: 10px 12px; font-size: 0.8rem; }
+            .brand .logo-text { font-size: 1rem; }
+            .score-box .value { font-size: 1.1rem; }
+            .result .title { font-size: 1.3rem; }
+            .result .stats .stat .num { font-size: 1.2rem; }
+            .funny-feedback { font-size: 0.75rem; padding: 8px 12px; min-height: 38px; }
+            .action-row .btn { font-size: 0.6rem; padding: 6px 10px; }
+            .quiz-header { margin-bottom: 10px; }
+            .category-selector { gap: 4px; }
+            .cat-btn { font-size: 0.55rem; padding: 3px 10px; }
+            .theme-toggle { width: 32px; height: 32px; font-size: 0.9rem; }
+            .footer { font-size: 0.4rem; margin-top: 12px; padding-top: 8px; }
+            .category-result .cat-row { font-size: 0.55rem; }
+            .download-btn { font-size: 0.6rem; padding: 6px 14px; }
+        }
+        @media (max-height: 650px) {
+            .quiz-container { padding: 14px 12px; border-radius: 20px; }
+            .quiz-header { margin-bottom: 8px; }
+            .question-text { font-size: 0.85rem; min-height: 2rem; margin-bottom: 10px; }
+            .options { gap: 5px; margin-bottom: 10px; }
+            .option { padding: 8px 12px; font-size: 0.75rem; }
+            .score-box .value { font-size: 1rem; }
+            .brand .logo-text { font-size: 0.85rem; }
+            .funny-feedback { font-size: 0.65rem; padding: 6px 10px; min-height: 32px; }
+            .action-row .btn { font-size: 0.55rem; padding: 4px 8px; }
+            .progress-bar { margin-bottom: 10px; }
+            .category-selector { margin-bottom: 10px; }
+            .result .stats { gap: 16px; }
+            .result .stats .stat .num { font-size: 1.1rem; }
+            .footer { font-size: 0.35rem; margin-top: 8px; padding-top: 6px; }
+            .category-result .cat-row { font-size: 0.5rem; padding: 2px 0; }
+            .download-btn { font-size: 0.5rem; padding: 4px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== AMBIENT GLOW ===== -->
+    <div class="ambient-glow"></div>
+    <canvas id="particleCanvas"></canvas>
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- ===== QUIZ CONTAINER ===== -->
+    <div class="quiz-container">
+
+        <!-- ===== HEADER ===== -->
+        <div class="quiz-header">
+            <div class="brand">
+                <span class="logo-icon">✦</span>
+                <span class="logo-text">SUBHO<span class="dot">•</span>NΞT</span>
+            </div>
+            <div class="header-controls">
+                <div class="score-box">
+                    <div class="label">✧ Score</div>
+                    <div class="value" id="scoreDisplay">0</div>
+                </div>
+                <button class="theme-toggle" id="themeToggle">◐</button>
+            </div>
+        </div>
+
+        <!-- ===== CATEGORY ===== -->
+        <div class="category-selector" id="categorySelector">
+            <button class="cat-btn active" data-cat="all">⊹ All</button>
+            <button class="cat-btn" data-cat="general">🌐 General</button>
+            <button class="cat-btn" data-cat="tech">⌨️ Tech</button>
+            <button class="cat-btn" data-cat="math">∑ Math</button>
+            <button class="cat-btn" data-cat="history">⚜️ History</button>
+            <button class="cat-btn" data-cat="science">🧬 Science</button>
+            <button class="cat-btn" data-cat="social">📲 Social</button>
+            <button class="cat-btn" data-cat="sports">🏟️ Sports</button>
+        </div>
+
+        <!-- ===== PROGRESS BAR ===== -->
+        <div class="progress-bar">
+            <div class="fill" id="progressFill"></div>
+            <div class="timer-bar" id="timerBar"></div>
+        </div>
+
+        <!-- ===== QUESTION AREA ===== -->
+        <div id="questionArea">
+            <div class="question-number">
+                <span id="questionNumber">◈ Question 1 of 10</span>
+                <span class="streak-display" id="streakDisplay">🔥 0</span>
+            </div>
+            <div class="question-text" id="questionText">Loading...</div>
+            <div class="options" id="optionsContainer"></div>
+            <div id="feedbackArea" class="funny-feedback hidden"></div>
+            <div class="action-row">
+                <button class="btn btn-danger" id="fiftyBtn" disabled>⊘ 50-50</button>
+                <button class="btn btn-success" id="hintBtn" disabled>☀️ Hint</button>
+                <button class="btn skip-btn" id="skipBtn" disabled>⇢ Skip</button>
+                <button class="btn btn-primary" id="nextBtn" disabled>➜ Next</button>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        প্রিমিয়াম রেজাল্ট কার্ড (ডাউনলোডযোগ্য)
+        ============================================================ -->
+        <div id="resultArea" class="result hidden">
+            <!-- এই ডিভাইটি html2canvas দিয়ে ক্যাপচার হবে -->
+            <div id="resultCard">
+                <span class="emoji" id="resultEmoji">✦</span>
+                <div class="title" id="resultTitle">Perfect!</div>
+                <div class="desc" id="resultDesc">You got 5 out of 5</div>
+                <div class="stats">
+                    <div class="stat"><span class="num" id="statCorrect">0</span><span class="lbl">✓ Correct</span></div>
+                    <div class="stat"><span class="num" id="statWrong">0</span><span class="lbl">✗ Wrong</span></div>
+                    <div class="stat"><span class="num" id="statPercentage">0%</span><span class="lbl">% Accuracy</span></div>
+                    <div class="stat"><span class="num" id="statHighScore">0</span><span class="lbl">✦ Best</span></div>
+                    <div class="stat"><span class="num" id="statStreak">0</span><span class="lbl">🔥 Streak</span></div>
+                </div>
+                <div class="category-result" id="categoryResult"></div>
+                <!-- ব্র্যান্ডিং (কার্ডের নিচে) -->
+                <div style="margin-top:10px;font-size:0.45rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;opacity:0.4;">
+                    ⚡ powered by <span style="color:var(--gold-color);font-weight:600;">SUBHO•NΞT</span>
+                </div>
+            </div>
+
+            <!-- বাটন রো -->
+            <div class="share-row">
+                <button class="share-btn whatsapp" id="shareWhatsApp">📤 WhatsApp</button>
+                <button class="share-btn" id="shareCopy">📋 Copy</button>
+                <button class="download-btn" id="downloadBtn">📥 Download Card</button>
+            </div>
+            <button class="restart-btn" id="restartBtn">↻ Play Again</button>
+        </div>
+
+        <!-- ===== ফুটার ===== -->
+        <div class="footer">
+            <span class="gold-dot">●</span>
+            powered by <span class="highlight">SUBHO•NΞT</span>
+            <span class="gold-dot">●</span>
+        </div>
+
+    </div>
+
+    <!-- ===== অডিও ===== -->
+    <audio id="bgMusic" loop preload="auto" volume="0.15">
+        <source src="https://www.image2url.com/r2/default/audio/1786908602275-1db7cf65-bd98-45cc-98d1-3f4655c0bd64.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script>
+        // ============================================================
+        // ১. পার্টিকেল ব্যাকগ্রাউন্ড
+        // ============================================================
+        (function particleBg() {
+            const canvas = document.getElementById('particleCanvas');
+            const ctx = canvas.getContext('2d');
+            let w, h;
+            const particles = [];
+            const COUNT = 40;
+            function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize);
+            resize();
+            class Particle {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = Math.random() * w;
+                    this.y = Math.random() * h;
+                    this.size = Math.random() * 1.6 + 0.2;
+                    this.speedX = (Math.random() - 0.5) * 0.12;
+                    this.speedY = (Math.random() - 0.5) * 0.12;
+                    this.opacity = Math.random() * 0.18 + 0.01;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.x < 0 || this.x > w) this.speedX *= -1;
+                    if (this.y < 0 || this.y > h) this.speedY *= -1;
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(245, 200, 66, ${this.opacity})`;
+                    ctx.fill();
+                }
+            }
+            for (let i = 0; i < COUNT; i++) particles.push(new Particle());
+            function drawLines() {
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 100) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.strokeStyle = `rgba(245, 200, 66, ${0.006 * (1 - dist / 100)})`;
+                            ctx.lineWidth = 0.3;
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+            function animate() {
+                ctx.clearRect(0, 0, w, h);
+                particles.forEach(p => { p.update(); p.draw(); });
+                drawLines();
+                requestAnimationFrame(animate);
+            }
+            animate();
+        })();
+
+        // ============================================================
+        // ২. কনফেটি
+        // ============================================================
+        (function confetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            let w, h;
+            let pieces = [];
+            let running = false;
+            function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize);
+            resize();
+            const colors = ['#ff6b6b', '#f5c842', '#00ff64', '#64c8ff', '#ff6bff', '#ff9f43', '#00d2d3', '#ff4757'];
+            class Piece {
+                constructor() {
+                    this.x = Math.random() * w;
+                    this.y = Math.random() * h - h;
+                    this.size = Math.random() * 8 + 4;
+                    this.speedX = (Math.random() - 0.5) * 6;
+                    this.speedY = Math.random() * 8 + 4;
+                    this.rotation = Math.random() * 360;
+                    this.rotationSpeed = (Math.random() - 0.5) * 10;
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                    this.life = 1;
+                    this.decay = 0.002 + Math.random() * 0.003;
+                    this.gravity = 0.1;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.speedY += this.gravity;
+                    this.y += this.speedY;
+                    this.rotation += this.rotationSpeed;
+                    this.life -= this.decay;
+                }
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate((this.rotation * Math.PI) / 180);
+                    ctx.globalAlpha = this.life;
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
+                    ctx.restore();
+                }
+            }
+            function animateConfetti() {
+                if (!running) { ctx.clearRect(0, 0, w, h); return; }
+                ctx.clearRect(0, 0, w, h);
+                let alive = false;
+                pieces.forEach(p => {
+                    p.update();
+                    if (p.life > 0 && p.y < h + 50) { p.draw(); alive = true; }
+                });
+                pieces = pieces.filter(p => p.life > 0 && p.y < h + 50);
+                if (alive) { requestAnimationFrame(animateConfetti); } else { running = false;
+                    ctx.clearRect(0, 0, w, h); }
+            }
+            window.triggerConfetti = function(count = 120) {
+                running = true;
+                pieces = [];
+                for (let i = 0; i < count; i++) pieces.push(new Piece());
+                animateConfetti();
+            };
+        })();
+
+        // ============================================================
+        // ৩. সাউন্ড ইফেক্ট
+        // ============================================================
+        (function soundEffects() {
+            let audioCtx = null;
+
+            function getAudioCtx() {
+                if (!audioCtx) { audioCtx = new(window.AudioContext || window.webkitAudioContext)(); }
+                return audioCtx;
+            }
+
+            function playTone(freq, duration, type = 'sine', volume = 0.15) {
+                try {
+                    const ctx = getAudioCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(volume, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + duration);
+                } catch (e) { /* নীরব */ }
+            }
+            window.playCorrectSound = function() {
+                playTone(880, 0.15, 'sine', 0.12);
+                setTimeout(() => playTone(1100, 0.15, 'sine', 0.10), 150);
+            };
+            window.playWrongSound = function() {
+                playTone(300, 0.3, 'sawtooth', 0.06);
+                setTimeout(() => playTone(250, 0.3, 'sawtooth', 0.06), 200);
+            };
+            window.playCompleteSound = function() {
+                [523, 659, 784, 1047].forEach((f, i) => {
+                    setTimeout(() => playTone(f, 0.15, 'sine', 0.10), i * 150);
+                });
+            };
+        })();
+
+        // ============================================================
+        // ৪. মিউজিক
+        // ============================================================
+        (function music() {
+            const audio = document.getElementById('bgMusic');
+            audio.volume = 0.15;
+            window.addEventListener('load', () => {
+                audio.play().catch(() => {
+                    document.addEventListener('click', function playOnClick() {
+                        audio.play().catch(() => {});
+                        document.removeEventListener('click', playOnClick);
+                    }, { once: true });
+                });
+            });
+        })();
+
+        // ============================================================
+        // ৫. কুইজ ডাটা (সংক্ষেপে দেওয়া হলো)
+        // ============================================================
+        const quizData = [
+            // General Knowledge
+            { category: 'general', question: 'What is the capital of France?', options: ['Berlin', 'Madrid', 'Paris', 'Rome'], correct: 2 },
+            { category: 'general', question: 'Which planet is known as the Red Planet?', options: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correct: 1 },
+            { category: 'general', question: 'What is the largest ocean on Earth?', options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'], correct: 3 },
+            { category: 'general', question: 'In which year did World War II end?', options: ['1943', '1944', '1945', '1946'], correct: 2 },
+            { category: 'general', question: 'What is the smallest country in the world?', options: ['Monaco', 'Vatican City', 'San Marino', 'Liechtenstein'], correct: 1 },
+            // Technology
+            { category: 'tech', question: 'What does HTML stand for?', options: ['Hyper Text Markup Language', 'High Tech Modern Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'], correct: 0 },
+            { category: 'tech', question: 'Which company developed JavaScript?', options: ['Microsoft', 'Google', 'Netscape', 'Apple'], correct: 2 },
+            { category: 'tech', question: 'What is the full form of CSS?', options: ['Cascading Style Sheets', 'Creative Style Sheets', 'Computer Style Sheets', 'Colorful Style Sheets'], correct: 0 },
+            { category: 'tech', question: 'Which programming language is used for AI?', options: ['Python', 'Java', 'C++', 'Ruby'], correct: 0 },
+            { category: 'tech', question: 'What is the most popular web framework?', options: ['React', 'Vue', 'Angular', 'Svelte'], correct: 0 },
+            // Math
+            { category: 'math', question: 'What is 7 × 8?', options: ['48', '56', '64', '72'], correct: 1 },
+            { category: 'math', question: 'What is the square root of 144?', options: ['10', '11', '12', '13'], correct: 2 },
+            { category: 'math', question: 'What is 25% of 200?', options: ['25', '50', '75', '100'], correct: 1 },
+            { category: 'math', question: 'What is 1 + 2 + 3 + 4 + 5?', options: ['10', '12', '15', '20'], correct: 2 },
+            { category: 'math', question: 'What is 2^10?', options: ['256', '512', '1024', '2048'], correct: 2 },
+            // History
+            { category: 'history', question: 'In which year did India gain independence?', options: ['1947', '1950', '1942', '1939'], correct: 0 },
+            { category: 'history', question: 'Who is known as the "Father of Computers"?', options: ['Alan Turing', 'Charles Babbage', 'Bill Gates', 'Steve Jobs'], correct: 1 },
+            { category: 'history', question: 'Which country built the first pyramid?', options: ['Greece', 'Rome', 'Egypt', 'China'], correct: 2 },
+            { category: 'history', question: 'What was the first civilization in the world?', options: ['Greek', 'Roman', 'Mesopotamian', 'Egyptian'], correct: 2 },
+            { category: 'history', question: 'Who discovered America?', options: ['Vasco da Gama', 'Christopher Columbus', 'Marco Polo', 'Ferdinand Magellan'], correct: 1 },
+            // Science
+            { category: 'science', question: 'What is the smallest unit of life?', options: ['Atom', 'Molecule', 'Cell', 'Tissue'], correct: 2 },
+            { category: 'science', question: 'Which gas is most abundant in Earth\'s atmosphere?', options: ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Argon'], correct: 1 },
+            { category: 'science', question: 'What is the hardest natural substance on Earth?', options: ['Gold', 'Iron', 'Diamond', 'Platinum'], correct: 2 },
+            { category: 'science', question: 'How many bones are in the human body?', options: ['106', '206', '306', '406'], correct: 1 },
+            { category: 'science', question: 'What is the closest star to Earth?', options: ['Proxima Centauri', 'Alpha Centauri', 'Sun', 'Sirius'], correct: 2 },
+            // Social
+            { category: 'social', question: 'What year was YouTube founded?', options: ['2003', '2004', '2005', '2006'], correct: 2 },
+            { category: 'social', question: 'Which social media platform has the most users?', options: ['Instagram', 'Facebook', 'TikTok', 'WhatsApp'], correct: 1 },
+            { category: 'social', question: 'What is the symbol for Wi-Fi?', options: ['📶', '📡', '📶', '🔄'], correct: 0 },
+            { category: 'social', question: 'What is the default port for HTTPS?', options: ['80', '443', '22', '25'], correct: 1 },
+            { category: 'social', question: 'Which company owns WhatsApp?', options: ['Google', 'Apple', 'Meta', 'Microsoft'], correct: 2 },
+            // Sports
+            { category: 'sports', question: 'Which sport is known as the "King of Sports"?', options: ['Cricket', 'Football', 'Basketball', 'Tennis'], correct: 1 },
+            { category: 'sports', question: 'Which country has won the most FIFA World Cups?', options: ['Argentina', 'Germany', 'Brazil', 'Italy'], correct: 2 },
+            { category: 'sports', question: 'What is the height of a basketball hoop?', options: ['8 feet', '9 feet', '10 feet', '11 feet'], correct: 2 },
+            { category: 'sports', question: 'Which athlete has the most Olympic gold medals?', options: ['Usain Bolt', 'Michael Phelps', 'Carl Lewis', 'Mark Spitz'], correct: 1 },
+            { category: 'sports', question: 'Which country invented cricket?', options: ['India', 'Australia', 'England', 'South Africa'], correct: 2 }
+        ];
+
+        // ============================================================
+        // ৬. কুইজ লজিক
+        // ============================================================
+        let currentQuestion = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let answered = false;
+        let timerInterval = null;
+        let timeLeft = 15;
+        let highScore = parseInt(localStorage.getItem('subho_quiz_highscore')) || 0;
+        let usedHints = 0;
+        let usedFifty = 0;
+        let usedSkips = 0;
+        let currentQuestions = [];
+        let selectedCategory = 'all';
+        let hasUsedFiftyOnCurrent = false;
+        let hasUsedHintOnCurrent = false;
+        let categoryStats = {};
+
+        const questionNumber = document.getElementById('questionNumber');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const nextBtn = document.getElementById('nextBtn');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const progressFill = document.getElementById('progressFill');
+        const timerBar = document.getElementById('timerBar');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const feedbackArea = document.getElementById('feedbackArea');
+        const questionArea = document.getElementById('questionArea');
+        const resultArea = document.getElementById('resultArea');
+        const resultEmoji = document.getElementById('resultEmoji');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultDesc = document.getElementById('resultDesc');
+        const statCorrect = document.getElementById('statCorrect');
+        const statWrong = document.getElementById('statWrong');
+        const statPercentage = document.getElementById('statPercentage');
+        const statHighScore = document.getElementById('statHighScore');
+        const statStreak = document.getElementById('statStreak');
+        const streakDisplay = document.getElementById('streakDisplay');
+        const categoryResult = document.getElementById('categoryResult');
+        const restartBtn = document.getElementById('restartBtn');
+        const fiftyBtn = document.getElementById('fiftyBtn');
+        const hintBtn = document.getElementById('hintBtn');
+        const skipBtn = document.getElementById('skipBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const shareWhatsApp = document.getElementById('shareWhatsApp');
+        const shareCopy = document.getElementById('shareCopy');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const catBtns = document.querySelectorAll('.cat-btn');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function getFilteredQuestions() {
+            if (selectedCategory === 'all') { return shuffleArray([...quizData]); }
+            return shuffleArray(quizData.filter(q => q.category === selectedCategory));
+        }
+
+        function getRandomMessage(messages) { return messages[Math.floor(Math.random() * messages.length)]; }
+
+        function updateStreakDisplay() {
+            streakDisplay.textContent = `🔥 ${streak}`;
+            if (streak >= 3) {
+                streakDisplay.classList.add('active');
+                setTimeout(() => streakDisplay.classList.remove('active'), 600);
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            feedbackArea.classList.remove('hidden', 'correct-feedback', 'wrong-feedback');
+            if (isCorrect) {
+                const msgs = [
+                    { emoji: '🎉', text: 'দারুণ! সঠিক উত্তর! 👏' },
+                    { emoji: '🌟', text: 'তুমি তো কিং! 👑' },
+                    { emoji: '🔥', text: 'আউটস্ট্যান্ডিং! 🔥' },
+                    { emoji: '💪', text: 'লেগেই গেছে! 💪' },
+                    { emoji: '✨', text: 'পারফেক্ট! ✨' },
+                    { emoji: '🏆', text: 'চ্যাম্পিয়ন! 🏆' },
+                    { emoji: '🚀', text: 'রকেট স্পিড! 🚀' }
+                ];
+                const msg = getRandomMessage(msgs);
+                feedbackArea.className = 'funny-feedback correct-feedback';
+                feedbackArea.innerHTML = `<span class="emoji-big">${msg.emoji}</span> ${msg.text}`;
+                playCorrectSound();
+            } else {
+                const msgs = [
+                    { emoji: '🤦', text: 'ওহে! এটা তো জানা ছিল! 😂' },
+                    { emoji: '😅', text: 'কি করলি? এটা তো সহজ! 🤣' },
+                    { emoji: '🤪', text: 'তোর মাথা খারাপ? 😜' },
+                    { emoji: '😏', text: 'এইটা তো জানা কথা! 😎' },
+                    { emoji: '😂', text: 'হায় হায়! কি করলি? 🤣' },
+                    { emoji: '🤭', text: 'উফ! এটা তো বাচ্চা জানে! 😅' },
+                    { emoji: '😜', text: 'তুই তো মজা করছিস! 🤪' },
+                    { emoji: '💀', text: 'মরে গেলাম! এটা তো সহজ! 💀' },
+                    { emoji: '🔥', text: 'তোর মাথায় কী আছে? 🔥' },
+                    { emoji: '😳', text: 'সিরিয়াসলি? এটা তো জানা! 😳' }
+                ];
+                const msg = getRandomMessage(msgs);
+                feedbackArea.className = 'funny-feedback wrong-feedback';
+                feedbackArea.innerHTML = `<span class="emoji-big">${msg.emoji}</span> ${msg.text}`;
+                playWrongSound();
+                if (navigator.vibrate) { navigator.vibrate(100); }
+            }
+        }
+
+        function updateHighScore() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('subho_quiz_highscore', highScore);
+                statHighScore.textContent = highScore;
+            }
+        }
+
+        function loadQuestion() {
+            if (currentQuestions.length === 0) {
+                currentQuestions = getFilteredQuestions();
+                categoryStats = {};
+                currentQuestions.forEach(q => {
+                    if (!categoryStats[q.category]) { categoryStats[q.category] = { correct: 0, wrong: 0,
+                            total: 0 }; }
+                    categoryStats[q.category].total++;
+                });
+            }
+            if (currentQuestion >= currentQuestions.length) { showResult(); return; }
+            const q = currentQuestions[currentQuestion];
+            questionNumber.textContent = `◈ Question ${currentQuestion + 1} of ${currentQuestions.length}`;
+            questionText.textContent = q.question;
+            optionsContainer.innerHTML = '';
+            feedbackArea.classList.add('hidden');
+            answered = false;
+            hasUsedFiftyOnCurrent = false;
+            hasUsedHintOnCurrent = false;
+            nextBtn.disabled = true;
+            fiftyBtn.disabled = false;
+            hintBtn.disabled = false;
+            skipBtn.disabled = false;
+            const labels = ['A', 'B', 'C', 'D'];
+            q.options.forEach((opt, index) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.innerHTML = `<span class="opt-label">${labels[index]}</span><span>${opt}</span>`;
+                div.dataset.index = index;
+                div.addEventListener('click', () => selectOption(index));
+                optionsContainer.appendChild(div);
+            });
+            const progress = ((currentQuestion) / currentQuestions.length) * 100;
+            progressFill.style.width = progress + '%';
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 15;
+            timerDisplay.textContent = `◈ ${timeLeft}s`;
+            timerBar.style.width = '100%';
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = `◈ ${timeLeft}s`;
+                timerBar.style.width = (timeLeft / 15) * 100 + '%';
+                if (timeLeft <= 3) { timerDisplay.style.color = '#ff3232'; } else { timerDisplay.style.color = ''; }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!answered) {
+                        const options = document.querySelectorAll('.option');
+                        options.forEach(opt => opt.classList.add('disabled'));
+                        const q = currentQuestions[currentQuestion];
+                        options.forEach((opt, i) => { if (i === q.correct) opt.classList.add('correct'); });
+                        wrongCount++;
+                        const cat = q.category;
+                        if (categoryStats[cat]) categoryStats[cat].wrong++;
+                        streak = 0;
+                        updateStreakDisplay();
+                        showFeedback(false);
+                        answered = true;
+                        nextBtn.disabled = false;
+                        fiftyBtn.disabled = true;
+                        hintBtn.disabled = true;
+                        skipBtn.disabled = true;
+                        timerDisplay.textContent = '◈ Time Out!';
+                    }
+                }
+            }, 1000);
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            clearInterval(timerInterval);
+            const q = currentQuestions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            const isCorrect = (index === q.correct);
+            options.forEach(opt => opt.classList.add('disabled'));
+            options.forEach((opt, i) => {
+                if (i === q.correct) opt.classList.add('correct');
+                if (i === index && !isCorrect) opt.classList.add('wrong');
+            });
+            const cat = q.category;
+            if (isCorrect) {
+                score++;
+                correctCount++;
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                if (categoryStats[cat]) categoryStats[cat].correct++;
+                showFeedback(true);
+            } else {
+                wrongCount++;
+                streak = 0;
+                if (categoryStats[cat]) categoryStats[cat].wrong++;
+                showFeedback(false);
+            }
+            updateStreakDisplay();
+            scoreDisplay.textContent = score;
+            answered = true;
+            nextBtn.disabled = false;
+            fiftyBtn.disabled = true;
+            hintBtn.disabled = true;
+            skipBtn.disabled = true;
+            updateHighScore();
+        }
+
+        function nextQuestionHandler() {
+            currentQuestion++;
+            if (currentQuestion < currentQuestions.length) { loadQuestion(); } else { showResult(); }
+        }
+
+        function showResult() {
+            clearInterval(timerInterval);
+            questionArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            const total = currentQuestions.length;
+            const percent = Math.round((correctCount / total) * 100);
+            let emoji, title;
+            if (percent === 100) { emoji = '🏆';
+                title = 'Perfect Score!'; } else if (percent >= 80) { emoji = '🌟';
+                title = 'Great Job!'; } else if (percent >= 50) { emoji = '💪';
+                title = 'Not Bad!'; } else { emoji = '📚';
+                title = 'Keep Learning!'; }
+            resultEmoji.textContent = emoji;
+            resultTitle.textContent = title;
+            resultDesc.textContent = `You got ${correctCount} out of ${total}`;
+            statCorrect.textContent = correctCount;
+            statWrong.textContent = wrongCount;
+            statPercentage.textContent = percent + '%';
+            statHighScore.textContent = highScore;
+            statStreak.textContent = maxStreak;
+            progressFill.style.width = '100%';
+            timerBar.style.width = '0%';
+
+            let catHTML = '';
+            const catNames = {
+                general: '🌐 General',
+                tech: '⌨️ Tech',
+                math: '∑ Math',
+                history: '⚜️ History',
+                science: '🧬 Science',
+                social: '📲 Social',
+                sports: '🏟️ Sports'
+            };
+            for (const [cat, data] of Object.entries(categoryStats)) {
+                const totalCat = data.correct + data.wrong;
+                const pct = totalCat > 0 ? Math.round((data.correct / totalCat) * 100) : 0;
+                catHTML += `
+                    <div class="cat-row">
+                        <span class="cat-name">${catNames[cat] || cat}</span>
+                        <span class="cat-score">
+                            <span class="green">${data.correct}</span> / ${totalCat}
+                            <span style="color:var(--text-muted);font-size:0.6rem;">(${pct}%)</span>
+                        </span>
+                    </div>
+                `;
+            }
+            categoryResult.innerHTML = catHTML;
+
+            if (percent === 100) {
+                setTimeout(() => {
+                    if (typeof triggerConfetti === 'function') { triggerConfetti(180);
+                        playCompleteSound(); }
+                }, 400);
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            streak = 0;
+            maxStreak = 0;
+            usedHints = 0;
+            usedFifty = 0;
+            usedSkips = 0;
+            currentQuestions = getFilteredQuestions();
+            scoreDisplay.textContent = '0';
+            updateStreakDisplay();
+            resultArea.classList.add('hidden');
+            questionArea.classList.remove('hidden');
+            categoryStats = {};
+            currentQuestions.forEach(q => {
+                if (!categoryStats[q.category]) { categoryStats[q.category] = { correct: 0, wrong: 0,
+                        total: 0 }; }
+                categoryStats[q.category].total++;
+            });
+            loadQuestion();
+        }
+
+        function useFiftyFifty() {
+            if (answered || usedFifty >= 3 || hasUsedFiftyOnCurrent) return;
+            usedFifty++;
+            hasUsedFiftyOnCurrent = true;
+            fiftyBtn.disabled = true;
+            const q = currentQuestions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            const wrongIndices = [];
+            options.forEach((opt, i) => { if (i !== q.correct) wrongIndices.push(i); });
+            shuffleArray(wrongIndices);
+            const toRemove = wrongIndices.slice(0, 2);
+            toRemove.forEach(idx => { options[idx].classList.add('hidden-option'); });
+            feedbackArea.classList.remove('hidden', 'wrong-feedback', 'correct-feedback');
+            feedbackArea.className = 'funny-feedback';
+            feedbackArea.innerHTML = '⊘ 2 wrong options removed!';
+            feedbackArea.style.color = '#f5c842';
+            feedbackArea.style.borderColor = 'rgba(245, 200, 66, 0.1)';
+        }
+
+        function useHint() {
+            if (answered || usedHints >= 3 || hasUsedHintOnCurrent) return;
+            usedHints++;
+            hasUsedHintOnCurrent = true;
+            hintBtn.disabled = true;
+            const q = currentQuestions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            const correctOption = options[q.correct];
+            feedbackArea.classList.remove('hidden', 'wrong-feedback', 'correct-feedback');
+            feedbackArea.className = 'funny-feedback';
+            feedbackArea.innerHTML = `☀️ Hint: Look closely at option ${String.fromCharCode(65 + q.correct)}!`;
+            feedbackArea.style.color = '#f5c842';
+            feedbackArea.style.borderColor = 'rgba(245, 200, 66, 0.1)';
+            correctOption.style.transition = 'all 0.3s ease';
+            correctOption.style.borderColor = '#f5c842';
+            correctOption.style.background = 'rgba(245, 200, 66, 0.03)';
+            setTimeout(() => {
+                correctOption.style.borderColor = '';
+                correctOption.style.background = '';
+            }, 2000);
+        }
+
+        function useSkip() {
+            if (answered || usedSkips >= 3) return;
+            usedSkips++;
+            skipBtn.disabled = true;
+            clearInterval(timerInterval);
+            wrongCount++;
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.classList.add('disabled'));
+            const q = currentQuestions[currentQuestion];
+            options.forEach((opt, i) => { if (i === q.correct) opt.classList.add('correct'); });
+            answered = true;
+            nextBtn.disabled = false;
+            fiftyBtn.disabled = true;
+            hintBtn.disabled = true;
+            feedbackArea.classList.remove('hidden', 'wrong-feedback', 'correct-feedback');
+            feedbackArea.className = 'funny-feedback';
+            feedbackArea.innerHTML = '⇢ Skipped! Next question coming...';
+            feedbackArea.style.color = '#f5c842';
+            feedbackArea.style.borderColor = 'rgba(245, 200, 66, 0.1)';
+        }
+
+        // ===== কিবোর্ড শর্টকাট =====
+        document.addEventListener('keydown', function(e) {
+            if (e.key >= '1' && e.key <= '4') {
+                const idx = parseInt(e.key) - 1;
+                const options = document.querySelectorAll('.option:not(.disabled)');
+                if (options[idx]) options[idx].click();
+            }
+            if (e.key === 'Enter') { if (!nextBtn.disabled) nextBtn.click(); }
+        });
+
+        // ===== ডাউনলোড ফাংশন =====
+        downloadBtn.addEventListener('click', function() {
+            const card = document.getElementById('resultCard');
+            // অস্থায়ী স্টাইল যোগ করা (প্রিন্ট/ডাউনলোডের জন্য)
+            const originalOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'visible';
+
+            html2canvas(card, {
+                scale: 2,
+                backgroundColor: getComputedStyle(card).backgroundColor || '#0a0a0f',
+                borderRadius: '24px',
+                allowTaint: true,
+                useCORS: true,
+                logging: false,
+                onclone: function(clonedDoc) {
+                    // ক্লোন করা ডকুমেন্টে ক্যাটাগরি রেজাল্ট ঠিক করা
+                }
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `SUBHO-NET-Quiz-Result.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                document.body.style.overflow = originalOverflow;
+            }).catch(err => {
+                console.error('Download error:', err);
+                alert('ডাউনলোড করতে সমস্যা হচ্ছে। আবার চেষ্টা করুন।');
+                document.body.style.overflow = originalOverflow;
+            });
+        });
+
+        // ===== EVENT LISTENERS =====
+        nextBtn.addEventListener('click', nextQuestionHandler);
+        restartBtn.addEventListener('click', restartQuiz);
+        fiftyBtn.addEventListener('click', useFiftyFifty);
+        hintBtn.addEventListener('click', useHint);
+        skipBtn.addEventListener('click', useSkip);
+
+        catBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                catBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedCategory = this.dataset.cat;
+                restartQuiz();
+            });
+        });
+
+        themeToggle.addEventListener('click', function() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                this.textContent = '◐';
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+                this.textContent = '◑';
+            }
+        });
+
+        function getShareText() {
+            const total = currentQuestions.length;
+            const percent = Math.round((correctCount / total) * 100);
+            return `🎯 আমি SUBHO•NΞT Quiz-এ ${correctCount}/${total} স্কোর করেছি! (${percent}%)\n👑 তোমার স্কোর কত?`;
+        }
+
+        function getShareUrl() { return window.location.href; }
+
+        shareWhatsApp.addEventListener('click', function() {
+            const text = getShareText();
+            const url = getShareUrl();
+            window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
+        });
+
+        shareCopy.addEventListener('click', function() {
+            const text = getShareText() + ' ' + getShareUrl();
+            navigator.clipboard.writeText(text).then(() => { alert('📋 লিংক কপি হয়ে গেছে!'); }).catch(() => {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                textarea.remove();
+                alert('📋 লিংক কপি হয়ে গেছে!');
+            });
+        });
+
+        // ============================================================
+        // ===== START =====
+        // ============================================================
+        currentQuestions = getFilteredQuestions();
+        currentQuestions.forEach(q => {
+            if (!categoryStats[q.category]) { categoryStats[q.category] = { correct: 0, wrong: 0, total: 0 }; }
+            categoryStats[q.category].total++;
+        });
+        loadQuestion();
+    </script>
+
+</body>
+</html>
